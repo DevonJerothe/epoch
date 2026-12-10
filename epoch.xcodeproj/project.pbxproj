@@ -9,6 +9,13 @@
 /* Begin PBXBuildFile section */
 		001D81AC30781B8100215E4C /* EpochLLM in Frameworks */ = {isa = PBXBuildFile; productRef = 001D81AB30781B8100215E4C /* EpochLLM */; };
 		E99F2BBE3076E9F600718CF1 /* GRDB in Frameworks */ = {isa = PBXBuildFile; productRef = E99F2BBD3076E9F600718CF1 /* GRDB */; };
+		E9CA5C2130CA10AD00C33935 /* Paper direction 2.webp in Resources */ = {isa = PBXBuildFile; fileRef = E9CA5C1930CA10AD00C33935 /* Paper direction 2.webp */; };
+		E9CA5C2230CA10AD00C33935 /* Paper direction.webp in Resources */ = {isa = PBXBuildFile; fileRef = E9CA5C1830CA10AD00C33935 /* Paper direction.webp */; };
+		E9CA5C2330CA10AD00C33935 /* Story events tool call to UI.pdf in Resources */ = {isa = PBXBuildFile; fileRef = E9CA5C1A30CA10AD00C33935 /* Story events tool call to UI.pdf */; };
+		E9CA5C2430CA10AD00C33935 /* database.md in Resources */ = {isa = PBXBuildFile; fileRef = E9CA5C1D30CA10AD00C33935 /* database.md */; };
+		E9CA5C2530CA10AD00C33935 /* implementation-order.md in Resources */ = {isa = PBXBuildFile; fileRef = E9CA5C1E30CA10AD00C33935 /* implementation-order.md */; };
+		E9CA5C2630CA10AD00C33935 /* turn-orchestration-plan.md in Resources */ = {isa = PBXBuildFile; fileRef = E9CA5C1F30CA10AD00C33935 /* turn-orchestration-plan.md */; };
+		E9CA5C2730CA10AD00C33935 /* Style guide.pdf in Resources */ = {isa = PBXBuildFile; fileRef = E9CA5C1B30CA10AD00C33935 /* Style guide.pdf */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -26,6 +33,13 @@
 		B3A1D01130D65E1000B5E901 /* docs/design/Style guide.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = "docs/design/Style guide.pdf"; sourceTree = "<group>"; };
 		B3A1D01230D65E1000B5E901 /* docs/design/Story events tool call to UI.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = "docs/design/Story events tool call to UI.pdf"; sourceTree = "<group>"; };
 		E99F2AB63075811A00718CF1 /* EpochLLM */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = EpochLLM; sourceTree = "<group>"; };
+		E9CA5C1830CA10AD00C33935 /* Paper direction.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Paper direction.webp"; sourceTree = "<group>"; };
+		E9CA5C1930CA10AD00C33935 /* Paper direction 2.webp */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Paper direction 2.webp"; sourceTree = "<group>"; };
+		E9CA5C1A30CA10AD00C33935 /* Story events tool call to UI.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = "Story events tool call to UI.pdf"; sourceTree = "<group>"; };
+		E9CA5C1B30CA10AD00C33935 /* Style guide.pdf */ = {isa = PBXFileReference; lastKnownFileType = image.pdf; path = "Style guide.pdf"; sourceTree = "<group>"; };
+		E9CA5C1D30CA10AD00C33935 /* database.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = database.md; sourceTree = "<group>"; };
+		E9CA5C1E30CA10AD00C33935 /* implementation-order.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "implementation-order.md"; sourceTree = "<group>"; };
+		E9CA5C1F30CA10AD00C33935 /* turn-orchestration-plan.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "turn-orchestration-plan.md"; sourceTree = "<group>"; };
 		E9CEDC833054589B00A5D236 /* epoch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = epoch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E9CEDC923054589C00A5D236 /* epochTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = epochTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -101,9 +115,32 @@
 			name = Design;
 			sourceTree = "<group>";
 		};
+		E9CA5C1C30CA10AD00C33935 /* design */ = {
+			isa = PBXGroup;
+			children = (
+				E9CA5C1830CA10AD00C33935 /* Paper direction.webp */,
+				E9CA5C1930CA10AD00C33935 /* Paper direction 2.webp */,
+				E9CA5C1A30CA10AD00C33935 /* Story events tool call to UI.pdf */,
+				E9CA5C1B30CA10AD00C33935 /* Style guide.pdf */,
+			);
+			path = design;
+			sourceTree = "<group>";
+		};
+		E9CA5C2030CA10AD00C33935 /* docs */ = {
+			isa = PBXGroup;
+			children = (
+				E9CA5C1C30CA10AD00C33935 /* design */,
+				E9CA5C1D30CA10AD00C33935 /* database.md */,
+				E9CA5C1E30CA10AD00C33935 /* implementation-order.md */,
+				E9CA5C1F30CA10AD00C33935 /* turn-orchestration-plan.md */,
+			);
+			path = docs;
+			sourceTree = "<group>";
+		};
 		E9CEDC7A3054589B00A5D236 = {
 			isa = PBXGroup;
 			children = (
+				E9CA5C2030CA10AD00C33935 /* docs */,
 				B3A1D01330D65E1000B5E901 /* Design */,
 				A91F42C830D65E1000B5E901 /* packages */,
 				E9CEDC853054589B00A5D236 /* epoch */,
@@ -220,6 +257,13 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				E9CA5C2130CA10AD00C33935 /* Paper direction 2.webp in Resources */,
+				E9CA5C2230CA10AD00C33935 /* Paper direction.webp in Resources */,
+				E9CA5C2330CA10AD00C33935 /* Story events tool call to UI.pdf in Resources */,
+				E9CA5C2430CA10AD00C33935 /* database.md in Resources */,
+				E9CA5C2530CA10AD00C33935 /* implementation-order.md in Resources */,
+				E9CA5C2630CA10AD00C33935 /* turn-orchestration-plan.md in Resources */,
+				E9CA5C2730CA10AD00C33935 /* Style guide.pdf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -265,7 +265,8 @@ struct DatabaseTests {
         }
         let reopened = try await DBManager(path: path)
         #expect(try await StoryRepository(database: reopened).get(id: story.id)?.title == "Persistent")
-        #expect(try await reopened.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM grdb_migrations") } == 1)
+        // One bookkeeping row per registered migration: reopening does not apply any of them again.
+        #expect(try await reopened.read { try Int.fetchOne($0, sql: "SELECT COUNT(*) FROM grdb_migrations") } == DatabaseMigrations.migrator().migrations.count)
     }
 
     @Test func statusEffectsSupportBothCharactersAndCustomModifiers() async throws {

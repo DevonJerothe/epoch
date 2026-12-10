@@ -2,7 +2,12 @@
 
 Epoch stores its local story worlds in `Documents/epoch.sqlite` using GRDB 7.11.1, a serialized `DatabaseQueue`, foreign-key enforcement, and WAL journaling. Repository failures propagate to their caller. `try await DBManager(path: ":memory:")` creates an isolated, already-started database for tests and previews.
 
-`DatabaseMigrations` registers `v1_story_world`, calling record-owned declarative migration functions in dependency order. It creates the complete schema, including player/NPC inventory ownership, NPC attributes, and status effects. Table columns, constraints, relationships, and indexes are defined alongside their record. During development, builds use fresh databases; the initial migration does not upgrade earlier development schemas. Add new named migrations for future schema changes; do not edit a migration once released. GRDB also maintains its own migration bookkeeping table.
+`DatabaseMigrations` registers two migrations, calling record-owned declarative migration functions in dependency order. Table columns, constraints, relationships, and indexes are defined alongside their record. GRDB also maintains its own migration bookkeeping table.
+
+- `v1_story_world` creates the story world: stories, messages, characters, items, inventory, locations, quests, lore, actions, and status effects. Each record's `migrateTable` holds its v1 definition.
+- `v2_turn_orchestration` adds what the turn engine needs ([turn-orchestration-plan.md](turn-orchestration-plan.md) §3, §6, §7): world objects, exits, aliases, handles, encounters, and turn/action/event storage, plus new columns on existing tables. New tables use `migrateTable`. Changed tables use `migrateV2`: `story` adds columns with `ALTER TABLE`, and a table whose `CHECK` constraints change (`item`, `non_player_character`, `player_inventory`, `story_message`) is rebuilt by copying its rows into a new table, so IDs, data, and references to it are kept. Free-text v1 categories, rarities, and dispositions are matched to the new enums ignoring case and surrounding spaces; any other value becomes the default. The migration also assigns handles to existing players, NPCs, items, locations, and quests.
+
+During development, builds use fresh databases; v1 does not upgrade earlier development schemas. Add new named migrations for future schema changes; do not edit a migration once released, including a record's `migrateTable` or `migrateV2` body. GRDB runs each migration with foreign keys disabled and checks every foreign key before committing it.
 
 ## Startup lifecycle
 
@@ -22,19 +27,73 @@ All records have a UUID primary key and `createdAt`/`updatedAt` dates. UUIDs, in
 
 | Table | Stored data and relationships |
 | --- | --- |
-| `story` | Title, description, tags, image; owns the story world and message history. |
+### Story world
+
+| Table | Stored data and relationships |
+| --- | --- |
+| `story` | Title, description, tags, image, `revision`, `turnCount`; owns the story world and message history. |
 | `story_message` | Story, actor, generation status, text, image, token count, ordering position; owns actions. |
 | `player_character` | Story, name, description, class, level, experience, current/max health, currency, attributes, image, optional current location. A story can contain multiple players. |
-| `player_inventory` | Story, exactly one player or NPC owner, item, positive quantity, optional equipment slot. One stack per owner/item pair. Equipped entries contain one item, with one equipped entry per slot per owner. The existing model/record/table names remain valid for both owner types. |
-| `item` | Story, name, description, category, rarity, value, weight, consumable flag, effects, image. Each item is a story-local definition; inventory tracks ownership and quantity. |
-| `non_player_character` | Story, name, description, role, disposition, attributes, alive flag, image, optional location; has inventory and status-effect associations. |
+| `player_inventory` | Story, exactly one holder (player, NPC, location, or container object), item, positive quantity, optional equipment slot. One stack per holder/item pair. Only players and NPCs can equip; equipped entries contain one item, with one equipped entry per slot per owner. The model/record/table names remain valid for every holder type. |
+| `item` | Story, name, description, category (enum), rarity (enum), value, weight, consumable flag, effects, image, lifecycle, origin. Each item is a story-local definition; inventory tracks ownership and quantity. |
+| `non_player_character` | Story, name, description, role, disposition (enum), attributes, alive flag, current/max health, merchant flag, price modifier, image, optional location, lifecycle, origin; has inventory and status-effect associations. A merchant's stock is its inventory. |
 | `status_effect` | Story, exactly one player or NPC owner, name, description, numeric modifiers, custom effects, removal conditions, optional remaining turns. Both character records expose a `statusEffects` association. |
 | `location` | Story, name, description, discovered flag, image, optional parent location for regions/buildings/rooms. A location cannot directly parent itself. |
+| `location_exit` | Story, from location, to location, name, description, locked and hidden flags. Exits are one-way; a two-way passage is two rows. Exit names are unique per origin location, and an exit cannot lead to its own origin. |
+| `world_object` | Story, location, name, description, kind (enum), state (enum), locked and hidden flags, optional key item, template key, lifecycle, origin. Doors, chests, tables, and levers. An object holds items through `player_inventory.containerObjectId`. |
+| `entity_alias` | Story, exactly one NPC, item, world object, or location, display alias, normalized alias. A normalized alias is unique per entity, and indexed per story for name-collision checks. |
 | `quest` | Story, title, description, status, objectives, experience/currency rewards, completion date; optional giver NPC, location, and assigned player. |
 | `lore_item` | Story, title, text, category, keywords, discovered flag; optional location, NPC, and item links. |
 | `story_message_action` | Story, owning message, title, text, kind, status, ordering position, resolution date; optional location, NPC, item, and quest targets. Position is unique within a message. |
 
-Tags, keywords, character attributes, item effects, and quest objectives are Codable JSON columns. Arrays and dictionaries are validated as JSON of the expected shape by SQLite. Quest objectives are embedded values with stable IDs, descriptions, progress, and targets. Categories, rarity, character classes, and attributes stay flexible for different RPG settings. Message actors/statuses, quest statuses, and action kinds/statuses use explicit enums with database checks.
+### Turn engine
+
+| Table | Stored data and relationships |
+| --- | --- |
+| `entity_handle` | Story, kind, number, record ID. Maps a model-facing handle such as `npc_7` to a record. See [Entity handles](#entity-handles). |
+| `encounter` | Story, optional location, status (`active`, `resolved`), round, and the turn position of the participant whose turn it is. At most one active encounter per story. |
+| `encounter_participant` | Story, encounter, exactly one player or NPC, side (`ally`, `enemy`, `neutral`), status (`active`, `fled`, `defeated`), initiative, and turn position. A character joins an encounter once, and turn positions are unique per encounter. |
+| `turn` | Story, turn number, optional player and bot messages, status (`running`, `closed`, `failed`), step count, close date. Turn numbers are unique per story, and at most one turn per story is `running`. |
+| `turn_action` | Story, turn, step index, optional provider call ID, tool name, canonical arguments JSON, status, optional result code, result JSON. One slot per dispatched tool call, unique on turn and step index. |
+| `game_event` | Story, optional turn and action, sequence, type, payload JSON, visibility (`player`, `hidden`). The record of what happened, including rolls and scored difficulty. Sequence is unique per story. |
+
+Tags, keywords, character attributes, item effects, and quest objectives are Codable JSON columns. Arrays and dictionaries are validated as JSON of the expected shape by SQLite. Quest objectives are embedded values with stable IDs, descriptions, progress, and targets. Character classes and attribute keys stay flexible for different RPG settings. Message actors/statuses, quest statuses, action kinds/statuses, item categories and rarities, NPC dispositions, world-object kinds and states, and every v2 status, side, lifecycle, origin, and visibility value use explicit enums with database checks. A world object's `template` is a free-text key into the ruleset's templates.
+
+| Enum | Values | Default |
+| --- | --- | --- |
+| `ItemCategory` | `weapon`, `armor`, `accessory`, `consumable`, `tool`, `key`, `treasure`, `material`, `quest`, `miscellaneous` | `miscellaneous` |
+| `ItemRarity` | `common`, `uncommon`, `rare`, `epic`, `legendary` (ordered, `Comparable`) | `common` |
+| `NPCDisposition` | `hostile`, `unfriendly`, `neutral`, `friendly`, `allied` (ordered, `Comparable`) | `neutral` |
+| `WorldObjectKind` | `door`, `container` (items inside), `surface` (items on top), `mechanism` (activated), `feature` (scenery) | `feature` |
+| `WorldObjectState` | `normal`, `open`, `closed`, `active`, `inactive`, `broken`. Locking is the separate `isLocked` flag. | `normal` |
+
+`MessageStatus` adds `failed` (generation did not complete) and `interrupted` (the app stopped mid-turn) to `loading`, `thinking`, `streaming`, and `done`.
+
+### Entities, lifecycle, and representation
+
+`lifecycle` is `tracked` or `persistent` and `origin` is `authored` or `introduced` on NPCs, items, and world objects; both default to `tracked` and `authored`. Ambient props have no row at all. `introduce_entity` creates `introduced` rows; the engine promotes them to `persistent`. Death and disappearance are state (`isAlive`, location), never deletion.
+
+`story.revision` is incremented by the engine with every committed mutation and keys cached projections. `story.turnCount` is the last assigned turn number. `StoryRepository.save` never changes either: only the engine writes them.
+
+Examples of what v2 can represent:
+
+- **A dagger on a table.** A `surface` `world_object` "table" in the tavern, and a `player_inventory` row for the dagger item with `containerObjectId` set to the table. Taking it moves the row's holder to the player; the item ID does not change.
+- **A guard with health.** A `non_player_character` with `health` 18 and `maxHealth` 20; `health` must stay between 0 and `maxHealth`.
+- **An exit between two locations.** A `location_exit` from the tavern to the courtyard named "side door", and a second row back if the passage runs both ways.
+
+### Entity handles
+
+The model never sees UUIDs. `entity_handle` maps a story-scoped handle to a record. A handle is its kind's prefix and a number: `pc_1`, `npc_7`, `item_12`, `obj_4`, `loc_3`, `quest_2`. Numbers count up per story and kind, from 1.
+
+- `EntityHandleRecord.assign(_:recordId:storyId:in:)` runs inside a write. It returns the record's existing handle, or creates the next one after checking that the record exists in that story's table for the kind.
+- `resolve(_:storyId:in:)` returns the record ID, or `nil` for a handle that was never assigned in that story. `handle(for:kind:storyId:in:)` goes the other way.
+- `EntityHandle(_:)` parses a handle string and rejects any other shape.
+
+`(storyId, kind, number)` and `(storyId, kind, recordId)` are unique, so one record has one handle and a handle names one record. `recordId` points into several tables, so it has no foreign key: deleting an entity keeps its handle row. A handle therefore stays reserved for the story's life and is never reused; resolving it finds no record, which the tool adapter reports as `INVALID_TARGET`. Deleting a story deletes its handles.
+
+### Turns, actions, and events
+
+A turn ties the player's `story_message` and the bot's narration together without copying their text. The engine writes a `pending` `turn_action` before its transaction, then completes it with a status of `applied`, `resolved_failure`, `rejected`, or `skipped` and a result JSON in the same transaction as the state change and its events. A `pending` slot has no result, and a completed slot always has one. `game_event.turnActionId` links each event to its action, so an action's events are found by that column rather than a list stored on the action. `arguments`, `result`, and `payload` are JSON objects; their contents are defined by the engine's typed commands and results.
 
 ## Deletion and updates
 
@@ -42,7 +101,12 @@ Tags, keywords, character attributes, item effects, and quest objectives are Cod
 - Deleting a player or NPC deletes its inventory entries and applied status effects. Deleting an item deletes its inventory entries.
 - Deleting a message deletes its actions.
 - Deleting an optional target (location, NPC, item, quest, or assigned player) clears that reference and preserves the referencing record.
-- Health, levels, rewards, currency, token counts, weights, ordering positions, and inventory quantities have database constraints.
+- Deleting a location deletes its exits (both directions), its world objects, and the items held in it or in its objects. An encounter there keeps its row with no location.
+- Deleting a world object deletes the items it holds. Deleting an item key clears `keyItemId` on objects.
+- Deleting an NPC, item, world object, or location deletes its aliases. Deleting a player or NPC deletes its encounter participation. Deleting an encounter deletes its participants.
+- Deleting a turn deletes its actions. Events keep their row and lose the turn or action link. Deleting a message clears it from its turn.
+- Entity handles are deleted only with their story.
+- Health, levels, rewards, currency, token counts, weights, ordering positions, inventory quantities, price modifiers, revisions, turn numbers, step indexes, event sequences, rounds, and turn positions have database constraints.
 - Repositories refresh `updatedAt` when saving. Direct GRDB writes must maintain timestamps themselves.
 
 Foreign-key indexes support relationship queries. Additional indexes support ordered messages/actions, quest status queries, and equipment-slot uniqueness. GRDB associations specify foreign keys explicitly because the schema has both individual and composite relationships.

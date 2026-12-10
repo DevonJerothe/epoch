@@ -16,6 +16,7 @@
 - Use `@Observable` for shared UI state and view models. Own observable instances with `@State`, inject shared instances through the environment or initializers, and use `@Bindable` when bindings are needed.
 - Isolate UI-facing mutable state with `@MainActor`. Prefer structured `async`/`await` and keep blocking work off the main actor.
 - Avoid force unwraps, force casts, and `try!`. Use explicit optional handling and propagate recoverable errors.
+- Model a value with a known, fixed set of options as an enum, not a `String` (e.g. item rarity, NPC disposition, object state). In the database, store a `String` raw value with a `CHECK` constraint listing the allowed values, and make ordered scales `Comparable`. Use plain text only for genuinely open-ended content: names, descriptions, prose, and keys defined elsewhere (ruleset template keys, attribute keys).
 - Comment intent or non-obvious constraints; avoid narrating obvious code or adding speculative abstractions.
 
 ## Navigation

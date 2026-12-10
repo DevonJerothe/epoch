@@ -10,6 +10,10 @@ nonisolated public enum MessageStatus: Int, Codable, Hashable, Sendable {
     case thinking = 1
     case streaming = 2
     case done = 3
+    /// Generation did not complete.
+    case failed = 4
+    /// The app stopped before the turn finished.
+    case interrupted = 5
 }
 
 nonisolated struct StoryMessageModel: Identifiable, Hashable, Sendable {

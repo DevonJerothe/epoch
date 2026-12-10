@@ -1,5 +1,33 @@
 import Foundation
 
+nonisolated enum ItemCategory: String, Codable, Hashable, Sendable, CaseIterable {
+    case weapon
+    case armor
+    case accessory
+    case consumable
+    case tool
+    case key
+    case treasure
+    case material
+    case quest
+    case miscellaneous
+}
+
+/// Ordered from least to most powerful, so template ceilings can compare rarities.
+nonisolated enum ItemRarity: String, Codable, Hashable, Sendable, CaseIterable, Comparable {
+    case common
+    case uncommon
+    case rare
+    case epic
+    case legendary
+
+    private var rank: Int { Self.allCases.firstIndex(of: self) ?? 0 }
+
+    static func < (lhs: ItemRarity, rhs: ItemRarity) -> Bool {
+        lhs.rank < rhs.rank
+    }
+}
+
 nonisolated struct ItemModel: Identifiable, Hashable, Sendable {
     var id: UUID = UUID()
     var createdAt: Date = .now
@@ -7,13 +35,15 @@ nonisolated struct ItemModel: Identifiable, Hashable, Sendable {
     var storyId: UUID
     var name: String
     var description: String = ""
-    var category: String = "miscellaneous"
-    var rarity: String = "common"
+    var category: ItemCategory = .miscellaneous
+    var rarity: ItemRarity = .common
     var value: Int = 0
     var weight: Double = 0
     var isConsumable: Bool = false
     var effects: [String: Int] = [:]
     var image: Data? = nil
+    var lifecycle: EntityLifecycle = .tracked
+    var origin: EntityOrigin = .authored
 }
 
 extension ItemModel {
@@ -31,6 +61,8 @@ extension ItemModel {
         self.isConsumable = record.isConsumable
         self.effects = record.effects
         self.image = record.image
+        self.lifecycle = record.lifecycle
+        self.origin = record.origin
     }
 
     nonisolated var record: ItemRecord {
@@ -47,7 +79,9 @@ extension ItemModel {
             weight: weight,
             isConsumable: isConsumable,
             effects: effects,
-            image: image
+            image: image,
+            lifecycle: lifecycle,
+            origin: origin
         )
     }
 }
