@@ -44,10 +44,15 @@ nonisolated struct StoryRepository: Sendable {
 
     /// Upserts the supplied story, messages, and actions atomically. Omitting a child does not delete it.
     /// Use the typed record repository for explicit child deletions.
+    /// Keeps the stored `revision` and `turnCount`: only the engine writes them, so a stale model cannot roll them back.
     func save(_ story: StoryModel) async throws {
         try await database.write { db in
             var record = story.record
             record.updatedAt = .now
+            if let stored = try StoryRecord.filter(Column("id") == story.id.uuidString).fetchOne(db) {
+                record.revision = stored.revision
+                record.turnCount = stored.turnCount
+            }
             try record.save(db)
             for message in story.storyMessages {
                 guard message.storyId == story.id else {

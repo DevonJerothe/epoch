@@ -10,6 +10,10 @@ nonisolated struct LocationRecord: EpochRecord {
     static let playerCharacters = hasMany(PlayerCharacterRecord.self, using: ForeignKey(["locationId"], to: ["id"])).forKey("playerCharacters")
     static let nonPlayerCharacters = hasMany(NonPlayerCharacterRecord.self, using: ForeignKey(["locationId"], to: ["id"])).forKey("nonPlayerCharacters")
     static let quests = hasMany(QuestRecord.self, using: ForeignKey(["locationId"], to: ["id"])).forKey("quests")
+    static let exits = hasMany(LocationExitRecord.self, using: ForeignKey(["fromLocationId"], to: ["id"])).forKey("exits")
+    static let worldObjects = hasMany(WorldObjectRecord.self, using: ForeignKey(["locationId"], to: ["id"])).forKey("worldObjects")
+    static let items = hasMany(PlayerInventoryRecord.self, using: ForeignKey(["locationId"], to: ["id"])).forKey("items")
+    static let aliases = hasMany(EntityAliasRecord.self, using: ForeignKey(["locationId"], to: ["id"])).forKey("aliases")
 
     var id: UUID = UUID()
     var createdAt: Date = .now

@@ -7,6 +7,8 @@ nonisolated struct PlayerInventoryModel: Identifiable, Hashable, Sendable {
     var storyId: UUID
     var playerCharacterId: UUID? = nil
     var nonPlayerCharacterId: UUID? = nil
+    var locationId: UUID? = nil
+    var containerObjectId: UUID? = nil
     var itemId: UUID
     var quantity: Int = 1
     var equipmentSlot: String? = nil
@@ -20,6 +22,8 @@ extension PlayerInventoryModel {
         self.storyId = record.storyId
         self.playerCharacterId = record.playerCharacterId
         self.nonPlayerCharacterId = record.nonPlayerCharacterId
+        self.locationId = record.locationId
+        self.containerObjectId = record.containerObjectId
         self.itemId = record.itemId
         self.quantity = record.quantity
         self.equipmentSlot = record.equipmentSlot
@@ -33,6 +37,8 @@ extension PlayerInventoryModel {
             storyId: storyId,
             playerCharacterId: playerCharacterId,
             nonPlayerCharacterId: nonPlayerCharacterId,
+            locationId: locationId,
+            containerObjectId: containerObjectId,
             itemId: itemId,
             quantity: quantity,
             equipmentSlot: equipmentSlot
